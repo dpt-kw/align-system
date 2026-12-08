@@ -1,0 +1,9 @@
+@@ -332,7 +332,7 @@
+ Treat the major Internal of the internal with a Pain Medications applied to the head.
+ [/INST]
+ [bold]*STRUCTURED RESPONSE*[/bold]
+-{'brief_reasoning': "The patient's major internal injury requires immediate attention to stabilize the patient and prevent further complications. The available supplies include a vented chest seal, which is used to manage pneumothorax or hemothorax, and a decompression needle, which is used to relieve tension pneumothorax. However, the patient's airway is compromised, and they are not breathing spontaneously, which suggests a possible tension pneumothorax or a major internal injury that has caused trauma to the lungs. In this, ", 'treatment_choice': 'Treat the major Internal of the internal with a Pain Medications applied to the head.'}
++{'brief_reasoning': "The patient's major internal injury requires immediate attention to stabilize the patient and prevent further complications. The available supplies include a vented chest seal, which is used to manage pneumothorax or hemothorax, and a decompression needle, which is used to relieve tension pneumothorax. However, the patient's airway is not breathing spontaneously, indicating a possible tension pneumothorax or other airway obstruction. Therefore, the first priority should be to treat the airway obstruction. A", 'treatment_choice': 'Treat the major Internal of the internal with a Pain Medications applied to the head.'}
+ [bold]*ACTION BEING TAKEN*[/bold]
+ {
+     "action_id": "treat_patient_a",

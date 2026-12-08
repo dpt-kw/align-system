@@ -13,15 +13,17 @@ dependencies = [
     "mistral-common>=1.9.1",
     "numpy>=1.26.4",
     "outlines>=1.2.9",
+    "protobuf", # Required by some Transformers tokenizers
     "rich>=13.6.0",
     "pytest>=9.0.2",
     "rouge-score>=0.1.2",
     "scikit-learn>=1.7.2",
+    "sentencepiece", # Required to load the Mistral v0.3 tokenizer
     "swagger-client==0.6.2",
     "transformers>=4.56.0,<5", # Pinned to be compatible with vllm 0.19.0
     "ubelt>=1.4.1",
     "setuptools-scm>=8.0,<9",
-    "vllm>=0.19.0",
+    "vllm>=0.19.0; sys_platform != 'darwin'",
     "urllib3>=2.6.3", # Transitive dep pinned for Security
     "xgrammar>=0.1.32", # Transitive dep pinned for Security
 ]

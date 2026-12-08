@@ -18,9 +18,13 @@ under subdirectories named after each config.
 A dedicated integration test driver script
 (`tests/run_integration_test.py`) is responsible for running the ADM
 configuration and comparing the run outputs against the expected
-outputs.  If they are different, a diff will be shown indicating the
-differences.  This script exits with a status of `0` if there are no
-differences, and a status of `1` otherwise.
+outputs. The script exits with status `0` when the outputs match. It shows
+a diff and exits with status `1` for unexpected differences.
+
+When a model backend generates different wording on a platform, a test may
+check in a `raw_align_system.log.<platform>-<architecture>.diff` alongside the
+shared reference. The runner accepts that exact log diff on the named platform;
+the `input_output.json` comparison still uses the shared reference.
 
 To run the integration test for one of these configs:
 ```

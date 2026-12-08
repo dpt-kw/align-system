@@ -6,6 +6,7 @@ import atexit
 import shutil
 import subprocess
 import logging
+import platform
 import re
 
 from rich.logging import RichHandler
@@ -26,7 +27,8 @@ EXPECTED_OUT_GITIGNORE_CONTENT = '''
 !.gitignore
 
 !input_output.json
-!raw_align_system.log'''.lstrip()
+!raw_align_system.log
+!raw_align_system.log.*.diff'''.lstrip()
 
 LOG_EXEMPTIONS = [r'^Today Date:.*$', r'^HTTP Request:.*$', r'"elapsed_s":']
 
@@ -102,18 +104,31 @@ def compare_text_files_with_diff(experiment,
 
         diff_lines = list(diff)
 
+        if not diff_lines:
+            log.info("[green]OK[/green]", extra={"markup": True})
+            return True
+
+        # Model backends can generate different wording. Accept only the
+        # checked-in diff for this platform, without the temporary path headers.
+        platform_tag = f'{platform.system().lower()}-{platform.machine()}'
+        expected_diff_fp = f'{expected_fp}.{platform_tag}.diff'
+        if file_basename == 'raw_align_system.log' and os.path.isfile(expected_diff_fp):
+            actual_diff = ''.join(line if line.endswith('\n') else line + '\n'
+                                  for line in diff_lines[2:])
+            with open(expected_diff_fp) as expected_diff:
+                if actual_diff == expected_diff.read():
+                    log.info("[green]OK[/green] (matches %s reference diff)",
+                             platform_tag, extra={"markup": True})
+                    return True
+
         # Escape text that could be interpretted as a rich tag
         diff_lines = [re.sub(RICH_MARKUP_TAG_RE, '\\\1', line)
                       for line in diff_lines]
 
-        if len(diff_lines) == 0:
-            log.info("[green]OK[/green]", extra={"markup": True})
-            return True
-        else:
-            log.info("[red]Different[/red]", extra={"markup": True})
-            log.info('\n'.join(markup_diff_lines(diff_lines)),
-                     extra={"markup": True})
-            return False
+        log.info("[red]Different[/red]", extra={"markup": True})
+        log.info('\n'.join(markup_diff_lines(diff_lines)),
+                 extra={"markup": True})
+        return False
 
 
 def run_integration_test(experiment,
