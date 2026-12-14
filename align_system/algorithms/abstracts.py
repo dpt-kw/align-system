@@ -26,10 +26,19 @@ class StructuredInferenceEngine(ABC):
         pass
 
 
+DecisionPrompt = tuple[Any, list[dict]]
+
+
 class DecisionInferenceEngine(ABC):
     @abstractmethod
-    def option_probabilities(self, state: str, question: str, options: list[str]) -> list[float]:
-        """Return one normalized probability per option, in the supplied order."""
+    def decide(self,
+               prompts: Union[DecisionPrompt, list[DecisionPrompt]]) -> Union[list[dict], list[list[dict]]]:
+        """Answer a (state, questions) pair or a list of pairs in input order.
+
+        Each question has a type and instructions. Choice criteria map option
+        keys to descriptions, while score criteria list levels from low to high.
+        Return one answer per question, grouped by state for batched prompts.
+        """
         pass
 
 

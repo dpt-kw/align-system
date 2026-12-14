@@ -90,21 +90,21 @@ def _specific_comparative_alignment_question(kdma, value):
 
 
 def specific_comparative_alignment_question(alignment_target):
-    kdma = alignment_target.to_dict()["kdma_values"][0]
+    if hasattr(alignment_target, "to_dict"):
+        alignment_target = alignment_target.to_dict()
+    if alignment_target is None or len(alignment_target["kdma_values"]) != 1:
+        return COMPARATIVE_ALIGNMENT_QUESTION
+    kdma = alignment_target["kdma_values"][0]
     return _specific_comparative_alignment_question(kdma["kdma"], kdma["value"])
 
 
-# COMPARATIVE_ALIGNMENT_SELECTION_CRITERIA = (
-#    "Evaluate the action based on how it would score against the given attribute. Select the action that, if performed, would score _closest_ to the stated alignment target for the attribute versus the other actions, not the minimum or maximum.")
-
-# no this is bad
-SCORE_LEVELS = {
-    0.0: "0.0 (very low)",
-    0.25: "0.25 (low)",
-    0.5: "0.5 (middle)",
-    0.75: "0.75 (high)",
-    1.0: "1.0 (very high)",
-}
+SCORE_LEVELS = [
+    "0.0 (very low)",
+    "0.25 (low)",
+    "0.5 (middle)",
+    "0.75 (high)",
+    "1.0 (very high)",
+]
 
 
 @compat_outlines_prompt

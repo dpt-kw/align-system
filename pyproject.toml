@@ -13,6 +13,7 @@ dependencies = [
     "mistral-common>=1.9.1",
     "numpy>=1.26.4",
     "outlines>=1.2.9",
+    "peft==0.21.0; python_version >= '3.11'", # Kev LoRA checkpoints
     "protobuf", # Required by some Transformers tokenizers
     "rich>=13.6.0",
     "pytest>=9.0.2",
@@ -20,7 +21,8 @@ dependencies = [
     "scikit-learn>=1.7.2",
     "sentencepiece", # Required to load the Mistral v0.3 tokenizer
     "swagger-client==0.6.2",
-    "transformers>=4.56.0,<5", # Pinned to be compatible with vllm 0.19.0
+    "transformers>=4.56.0,<5; python_version < '3.11'",
+    "transformers>=5.23.0,<6; python_version >= '3.11'", # DecisionPipeline
     "ubelt>=1.4.1",
     "setuptools-scm>=8.0,<9",
     "vllm>=0.19.0; sys_platform != 'darwin'",
@@ -32,9 +34,6 @@ dependencies = [
 swagger-client = { git = "https://github.com/NextCenturyCorporation/itm-evaluation-client.git", rev = "e8757ed0474447cf1ce8b8da7581c19a3227c0e4" }
 
 [dependency-groups]
-decision-model = [
-    "peft==0.21.0",
-]
 openai = [
     "openai>=2.15.0,<3.0.0",
     "httpx>=0.28.1,<0.29.0",

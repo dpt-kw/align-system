@@ -1,9 +1,0 @@
-_target_: align_system.algorithms.kev_inference_engine.KevDecisionInferenceEngine
-
-# The Qwen3 checkpoint runs with the project's Transformers 4.x pin.
-# head.pt records the matching base model and its immutable revision.
-model_name: jaredpalmer/kev-4b
-revision: c4bfa11b0dc07691884f2d97f1c4c4c05c92e416
-device: auto
-dtype: float32
-max_tokens: 8192

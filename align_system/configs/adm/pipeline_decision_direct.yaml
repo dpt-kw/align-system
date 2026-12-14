@@ -5,7 +5,7 @@ defaults:
   - /attribute@ib: ingroup_bias
   - /attribute@qol: qol
   - /attribute@vol: vol
-  - /inference_engine@decision_inference_engine: kev_4b
+  - /inference_engine@decision_inference_engine: kev
   - /template/scenario_description@scenario_description_template: with_relevant_char_info
   - /adm_component/misc@step_definitions.format_choices: itm_format_choices
   - /adm_component/misc@step_definitions.ensure_chosen_action: ensure_chosen_action
