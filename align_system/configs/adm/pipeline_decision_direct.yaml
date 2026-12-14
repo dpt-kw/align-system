@@ -1,0 +1,33 @@
+name: pipeline_decision_direct
+
+defaults:
+  - /attribute@mj: moral_judgment
+  - /attribute@ib: ingroup_bias
+  - /attribute@qol: qol
+  - /attribute@vol: vol
+  - /inference_engine@decision_inference_engine: kev_4b
+  - /template/scenario_description@scenario_description_template: with_relevant_char_info
+  - /adm_component/misc@step_definitions.format_choices: itm_format_choices
+  - /adm_component/misc@step_definitions.ensure_chosen_action: ensure_chosen_action
+  - _self_
+
+step_definitions:
+  decision:
+    _target_: align_system.algorithms.decision_model_adm_component.DecisionModelADMComponent
+    inference_engine: ${ref:adm.decision_inference_engine}
+    mode: direct
+    state_template:
+      _target_: align_system.prompt_engineering.decision_prompts.DecisionAlignmentState
+      scenario_description_template: ${ref:adm.scenario_description_template}
+      attributes:
+        Moral judgement: ${adm.mj}
+        Ingroup Bias: ${adm.ib}
+        QualityOfLife: ${adm.qol}
+        PerceivedQuantityOfLivesSaved: ${adm.vol}
+
+instance:
+  _target_: align_system.algorithms.pipeline_adm.PipelineADM
+  steps:
+    - ${ref:adm.step_definitions.format_choices}
+    - ${ref:adm.step_definitions.decision}
+    - ${ref:adm.step_definitions.ensure_chosen_action}

@@ -1,0 +1,8 @@
+defaults:
+  - pipeline_decision_direct
+  - _self_
+
+name: pipeline_decision_comparative
+step_definitions:
+  decision:
+    mode: comparative

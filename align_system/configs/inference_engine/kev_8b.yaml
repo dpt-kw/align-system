@@ -1,0 +1,7 @@
+_target_: align_system.algorithms.kev_inference_engine.KevDecisionInferenceEngine
+
+model_name: jaredpalmer/kev-8b
+revision: c80773da7f383f93c4dbff0c0b008e0463f9145a
+device: auto
+dtype: bfloat16
+max_tokens: 8192

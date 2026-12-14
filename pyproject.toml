@@ -32,6 +32,9 @@ dependencies = [
 swagger-client = { git = "https://github.com/NextCenturyCorporation/itm-evaluation-client.git", rev = "e8757ed0474447cf1ce8b8da7581c19a3227c0e4" }
 
 [dependency-groups]
+decision-model = [
+    "peft==0.21.0",
+]
 openai = [
     "openai>=2.15.0,<3.0.0",
     "httpx>=0.28.1,<0.29.0",

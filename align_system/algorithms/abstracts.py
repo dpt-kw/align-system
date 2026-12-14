@@ -26,6 +26,13 @@ class StructuredInferenceEngine(ABC):
         pass
 
 
+class DecisionInferenceEngine(ABC):
+    @abstractmethod
+    def option_probabilities(self, state: str, question: str, options: list[str]) -> list[float]:
+        """Return one normalized probability per option, in the supplied order."""
+        pass
+
+
 class ADMComponent(ABC):
     @abstractmethod
     def run(self, *args, **kwargs) -> Any:

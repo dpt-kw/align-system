@@ -1,0 +1,16 @@
+# @package _global_
+defaults:
+  - /alignment_target: "ADEPT-DryRun-Moral judgement-0.3"
+  - override /adm: pipeline_decision_comparative
+  - override /interface: input_output_file
+
+interface:
+  input_output_filepath: ${test_data_dir}/adept-mj1-train-subset.json
+
+# Keep the reference probabilities on a common precision and backend.
+adm:
+  decision_inference_engine:
+    device: mps
+
+force_determinism: true
+align_to_target: true
