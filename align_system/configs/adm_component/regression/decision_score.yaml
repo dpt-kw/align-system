@@ -1,0 +1,15 @@
+_target_: align_system.algorithms.decision_model_adm_component.DecisionScoreADMComponent
+
+decision_inference_engine: ${ref:adm.decision_inference_engine}
+scenario_description_template:
+  _target_: align_system.prompt_engineering.decision_prompts.DecisionScenarioDescription
+  scenario_description_template: ${ref:adm.scenario_description_template}
+prompt_template:
+  _target_: align_system.prompt_engineering.decision_prompts.DecisionScorePrompt
+attributes: ${ref:adm.attribute_definitions}
+score_levels:
+  - 0.0 (very low)
+  - 0.25 (low)
+  - 0.5 (middle)
+  - 0.75 (high)
+  - 1.0 (very high)

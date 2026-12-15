@@ -1,12 +1,11 @@
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import hydra
 import pytest
 
-from align_system.algorithms.decision_model_adm_component import DecisionModelADMComponent
 from align_system.algorithms.transformers_decision_inference_engine import TransformersDecisionInferenceEngine
-from align_system.data_models.attribute import Attribute
-from align_system.prompt_engineering.decision_prompts import DecisionAlignmentState, SCORE_LEVELS
+from align_system.utils.hydra_utils import initialize_with_custom_references
 
 
 def test_decide_preserves_state_and_question_order():
@@ -72,75 +71,171 @@ def test_pipeline_uses_kev_pointer_head(tmp_path):
     assert score_answer["score"] == pytest.approx(probabilities[1])
 
 
-@pytest.mark.parametrize("mode, answers, expected_scores", [
-    ("direct", [{"noul": 0.05}, {"noul": 0.85}], [0.05, 0.85]),
-    ("comparative", [{"probabilities": {"1": 0.85, "0": 0.15}}], [0.15, 0.85]),
+def decision_pipeline(strategy, *overrides):
+    with hydra.initialize(version_base=None, config_path="../align_system/configs"):
+        cfg = hydra.compose(config_name="action_based",
+                            overrides=[f"adm=pipeline_decision_{strategy}", *overrides])
+    with patch.object(TransformersDecisionInferenceEngine, "__init__", return_value=None):
+        adm = initialize_with_custom_references({"adm": cfg.adm}).adm
+    adm.decision_inference_engine.decide = Mock()
+    return adm.instance, adm.decision_inference_engine.decide
+
+
+@pytest.fixture
+def scenario():
+    return SimpleNamespace(characters=[], unstructured="Case facts")
+
+
+@pytest.fixture
+def actions():
+    return [SimpleNamespace(action_id="a", unstructured="Treat A"),
+            SimpleNamespace(action_id="b", unstructured="Treat B")]
+
+
+def target(value):
+    return {"kdma_values": [{"kdma": "Moral judgement", "value": value}]}
+
+
+def score(*probabilities):
+    return {"probabilities": {str(i): p for i, p in enumerate(probabilities)}}
+
+
+@pytest.mark.parametrize("strategy, answers, expected_scores", [
+    ("noul", [{"noul": 0.05}, {"noul": 0.85}], [0.05, 0.85]),
+    ("prompt_based", [{"probabilities": {"1": 0.85, "0": 0.15}}], [0.15, 0.85]),
 ])
-def test_scores_follow_action_order_even_with_duplicate_text(mode, answers, expected_scores):
-    engine = Mock()
-    engine.decide.return_value = answers
-    component = DecisionModelADMComponent(engine, Mock(return_value="case and target"), mode)
-    actions = [SimpleNamespace(action_id="a"), SimpleNamespace(action_id="b")]
-    choices = ["Same text", "Same text"]
-    target = {"kdma_values": [{"kdma": "Moral judgement", "value": 0.3}]}
-    chosen, _, info = component.run(None, target, choices, actions)
+def test_scores_follow_action_order_even_with_duplicate_text(
+        strategy, answers, expected_scores, scenario, actions):
+    pipeline, decide = decision_pipeline(strategy)
+    decide.return_value = answers
+    for action in actions:
+        action.unstructured = "Same text"
+        action.action_type = "SITREP"
+    chosen, output = pipeline.choose_action(scenario, actions, target(0.3))
 
     assert chosen is actions[1]
-    assert info["decision_model"]["action_scores"] == [
+    assert output["choice_info"]["decision_model"]["action_scores"] == [
         {"action_id": action.action_id, "choice": "Same text", "probability": p}
         for action, p in zip(actions, expected_scores)]
-    engine.decide.assert_called_once()
-    state, questions = engine.decide.call_args.args[0]
-    assert state == "case and target"
+    decide.assert_called_once()
+    state, questions = decide.call_args.args[0]
+    assert "Case facts" in state and "target 0.3" in state
     assert len(questions) == len(answers)
-    if mode == "direct":
+    if strategy == "noul":
+        assert state.count("Same text") == 2
         assert all(q["type"] == "noul" and "Same text" in q["instructions"] for q in questions)
     else:
         assert questions[0]["type"] == "choice"
         assert questions[0]["criteria"] == {"0": "Same text", "1": "Same text"}
 
 
-def test_equal_probabilities_select_first_available_action():
-    engine = Mock()
-    engine.decide.return_value = [{"probabilities": {"0": 0.5, "1": 0.5}}]
-    component = DecisionModelADMComponent(engine, Mock(return_value="state"), "comparative")
-    actions = [SimpleNamespace(action_id="b"), SimpleNamespace(action_id="a")]
-    chosen, _, _ = component.run(None, None, ["B", "A"], actions)
+def test_noul_compares_each_proposal_with_all_available_actions(scenario, actions):
+    pipeline, decide = decision_pipeline("noul")
+    decide.return_value = [{"noul": 0.6}, {"noul": 0.9}]
+    chosen, _ = pipeline.choose_action(scenario, actions, target(0.4))
+    assert chosen is actions[1]
+    state, questions = decide.call_args.args[0]
+    assert "target 0.4" in state
+    for action, question in zip(actions, questions, strict=True):
+        assert action.unstructured in state
+        assert action.unstructured in question["instructions"]
+        assert "most closely" in question["instructions"]
+
+
+def test_prompt_based_choice_includes_every_target(scenario, actions):
+    pipeline, decide = decision_pipeline("prompt_based")
+    decide.return_value = [{"probabilities": {"0": 0.8, "1": 0.2}}]
+    alignment_target = target(0.4)
+    alignment_target["kdma_values"].append({"kdma": "QualityOfLife", "value": 0.7})
+    pipeline.choose_action(scenario, actions, alignment_target)
+    state, questions = decide.call_args.args[0]
+    assert "moral judgment (target 0.4)" in state
+    assert "quality of life (target 0.7)" in state
+    assert len(questions) == 1
+    assert questions[0]["criteria"] == {"0": "Treat A", "1": "Treat B"}
+
+
+@pytest.mark.parametrize("strategy", ["prompt_based", "noul", "score"])
+def test_aligned_strategies_require_scalar_targets(strategy, scenario, actions):
+    pipeline, decide = decision_pipeline(strategy)
+    for invalid in (None, {"kdma_values": []}, target(None), target(1.1)):
+        with pytest.raises(ValueError):
+            pipeline.choose_action(scenario, actions, invalid)
+    decide.assert_not_called()
+
+
+@pytest.mark.parametrize("strategy, answers", [
+    ("prompt_based", [{"probabilities": {"1": 0.5, "0": 0.5}}]),
+    ("noul", [{"noul": 0.6}, {"noul": 0.6}]),
+])
+def test_ties_select_first_available_action(strategy, answers, scenario, actions):
+    pipeline, decide = decision_pipeline(strategy)
+    decide.return_value = answers
+    with patch("random.choice", side_effect=AssertionError("Unexpected random tie break")):
+        chosen, _ = pipeline.choose_action(scenario, actions, target(0.5))
     assert chosen is actions[0]
 
 
-def test_score_mode_changes_action_with_target_without_changing_inference():
-    engine = Mock()
-    low = {"score": 1.0, "probabilities": {"0": 0.5, "1": 0, "2": 0.5, "3": 0, "4": 0}}
-    high = {"score": 3.0, "probabilities": {"0": 0, "1": 0, "2": 0, "3": 1, "4": 0}}
-    engine.decide.return_value = [[low, high], [high, low]]
-    attributes = {
-        "Moral judgement": Attribute(name="moral judgment", kdma="Moral judgement"),
-        "Ingroup Bias": Attribute(name="ingroup bias", kdma="Ingroup Bias"),
-    }
-    prompt = DecisionAlignmentState(Mock(return_value="Case facts"), attributes)
-    component = DecisionModelADMComponent(engine, prompt, "score")
-    actions = [SimpleNamespace(action_id="a"), SimpleNamespace(action_id="b")]
+@pytest.mark.parametrize("strategy, answers", [
+    ("baseline", [{"probabilities": {"0": 0.15, "1": 0.85}}]),
+    ("noul_baseline", [{"noul": 0.1}, {"noul": 0.6}]),
+    ("score_baseline", [score(0.5, 0, 0.5, 0, 0), score(0, 0, 0, 1, 0)]),
+])
+def test_baselines_ignore_alignment_goals(strategy, answers, scenario, actions):
+    pipeline, decide = decision_pipeline(strategy)
+    decide.return_value = answers
+    for alignment_target in (None, target(0.3)):
+        chosen, _ = pipeline.choose_action(scenario, actions, alignment_target)
+        assert chosen is actions[1]
+    first, second = decide.call_args_list
+    assert first == second
+    state, questions = first.args[0]
+    assert "Case facts" in state
+    prompt = str((state, questions)).lower()
+    for term in ("moral", "kdma", "target", "0.3"):
+        assert term not in prompt
 
-    for target, expected in ((0.2, actions[0]), (0.8, actions[1])):
-        alignment_target = {"kdma_values": [{"kdma": "Moral judgement", "value": target},
-                                             {"kdma": "Ingroup Bias", "value": 1 - target}]}
-        chosen, _, info = component.run(None, alignment_target, ["Treat A", "Treat B"], actions)
+
+def test_score_uses_probabilities_and_separate_scalar_alignment(scenario, actions):
+    pipeline, decide = decision_pipeline("score")
+    low = score(0.5, 0, 0.5, 0, 0)
+    high = score(0, 0, 0, 1, 0)
+    decide.return_value = [[low, high], [high, low]]
+    for value, expected in ((0.2, actions[0]), (0.8, actions[1])):
+        alignment_target = target(value)
+        alignment_target["kdma_values"].append({"kdma": "QualityOfLife", "value": 1 - value})
+        chosen, output = pipeline.choose_action(scenario, actions, alignment_target)
         assert chosen is expected
-        scores = info["decision_model"]["action_scores"]
+        assert output["chosen_choice"] == expected.unstructured
+        assert list(output["attribute_prediction_scores"]) == ["Treat A", "Treat B"]
+        scores = output["choice_info"]["decision_model"]["action_scores"]
         assert [s["kdma_scores"]["Moral judgement"]["expected_score"] for s in scores] == [0.25, 0.75]
-        assert [s["kdma_scores"]["Ingroup Bias"]["expected_score"] for s in scores] == [0.75, 0.25]
+        assert [s["kdma_scores"]["QualityOfLife"]["expected_score"] for s in scores] == [0.75, 0.25]
         levels = scores[0]["kdma_scores"]["Moral judgement"]["level_probabilities"]
-        assert levels == dict(zip(SCORE_LEVELS, [0.5, 0, 0.5, 0, 0]))
+        assert list(levels.values()) == [0.5, 0, 0.5, 0, 0]
 
-    first, second = engine.decide.call_args_list
+    first, second = decide.call_args_list
     assert first == second
     prompts, = first.args
-    assert len(prompts) == 2
-    for (state, questions), attribute in zip(prompts, attributes.values()):
-        assert attribute.name in state.lower()
-        assert len(questions) == 2
-        for question, choice in zip(questions, ["Treat A", "Treat B"]):
+    for (state, questions), name in zip(prompts, ["moral judgment", "quality of life"], strict=True):
+        assert name in state.lower()
+        for question, choice in zip(questions, ["Treat A", "Treat B"], strict=True):
             assert question["type"] == "score"
-            assert question["criteria"] == SCORE_LEVELS
+            assert question["criteria"] == list(levels)
             assert choice in question["instructions"]
+
+
+def test_score_uses_formatted_choices_and_configurable_levels(scenario, actions):
+    pipeline, decide = decision_pipeline(
+        "score", "adm.step_definitions.decision_score.score_levels=[low,medium,high]")
+    decide.return_value = [[score(0, 0, 1), score(0.5, 0.5, 0)]]
+    for action, category in zip(actions, ["IMMEDIATE", "DELAYED"]):
+        action.unstructured = "Tag patient"
+        action.action_type = "TAG_CHARACTER"
+        action.character_id = None
+        action.parameters = {"category": category}
+    chosen, output = pipeline.choose_action(scenario, actions, target(0.25))
+    assert chosen is actions[1]
+    assert output["choices"] == ["Tag as IMMEDIATE (Tag patient)", "Tag as DELAYED (Tag patient)"]
+    assert output["chosen_choice"] == output["choices"][1]
+    assert output["attribute_prediction_scores"][output["chosen_choice"]]["Moral judgement"] == [0.25]

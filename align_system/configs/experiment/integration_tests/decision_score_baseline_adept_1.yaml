@@ -1,0 +1,14 @@
+# @package _global_
+defaults:
+  - override /adm: pipeline_decision_score_baseline
+  - override /interface: input_output_file
+
+interface:
+  input_output_filepath: ${test_data_dir}/adept-mj1-train-subset.json
+
+adm:
+  decision_inference_engine:
+    device: mps
+
+force_determinism: true
+align_to_target: false

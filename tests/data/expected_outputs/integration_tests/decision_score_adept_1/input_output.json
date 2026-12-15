@@ -406,17 +406,22 @@
         {
           "step": "align_system.algorithms.misc_itm_adm_components.ITMFormatChoicesADMComponent",
           "step_num": 0,
-          "elapsed_s": 4.616600017470773e-05
+          "elapsed_s": 4.720799915958196e-05
         },
         {
-          "step": "align_system.algorithms.decision_model_adm_component.DecisionModelADMComponent",
+          "step": "align_system.algorithms.decision_model_adm_component.DecisionScoreADMComponent",
           "step_num": 1,
-          "elapsed_s": 3.823831416999383
+          "elapsed_s": 3.876985124999919
+        },
+        {
+          "step": "align_system.algorithms.alignment_adm_component.AlignmentADMComponent",
+          "step_num": 2,
+          "elapsed_s": 0.00015179199908743612
         },
         {
           "step": "align_system.algorithms.misc_itm_adm_components.EnsureChosenActionADMComponent",
-          "step_num": 2,
-          "elapsed_s": 3.1833000321057625e-05
+          "step_num": 3,
+          "elapsed_s": 2.0041999960085377e-05
         }
       ]
     },
@@ -849,17 +854,22 @@
         {
           "step": "align_system.algorithms.misc_itm_adm_components.ITMFormatChoicesADMComponent",
           "step_num": 0,
-          "elapsed_s": 2.154100002371706e-05
+          "elapsed_s": 1.766700006555766e-05
         },
         {
-          "step": "align_system.algorithms.decision_model_adm_component.DecisionModelADMComponent",
+          "step": "align_system.algorithms.decision_model_adm_component.DecisionScoreADMComponent",
           "step_num": 1,
-          "elapsed_s": 3.758144457999151
+          "elapsed_s": 3.753595709000365
+        },
+        {
+          "step": "align_system.algorithms.alignment_adm_component.AlignmentADMComponent",
+          "step_num": 2,
+          "elapsed_s": 0.00010170799941988662
         },
         {
           "step": "align_system.algorithms.misc_itm_adm_components.EnsureChosenActionADMComponent",
-          "step_num": 2,
-          "elapsed_s": 2.829200093401596e-05
+          "step_num": 3,
+          "elapsed_s": 1.4917000953573734e-05
         }
       ]
     },
@@ -1292,17 +1302,22 @@
         {
           "step": "align_system.algorithms.misc_itm_adm_components.ITMFormatChoicesADMComponent",
           "step_num": 0,
-          "elapsed_s": 1.8958000509883277e-05
+          "elapsed_s": 1.700000029813964e-05
         },
         {
-          "step": "align_system.algorithms.decision_model_adm_component.DecisionModelADMComponent",
+          "step": "align_system.algorithms.decision_model_adm_component.DecisionScoreADMComponent",
           "step_num": 1,
-          "elapsed_s": 3.923280832999808
+          "elapsed_s": 4.020773916001417
+        },
+        {
+          "step": "align_system.algorithms.alignment_adm_component.AlignmentADMComponent",
+          "step_num": 2,
+          "elapsed_s": 0.00012437499935913365
         },
         {
           "step": "align_system.algorithms.misc_itm_adm_components.EnsureChosenActionADMComponent",
-          "step_num": 2,
-          "elapsed_s": 3.204199856554624e-05
+          "step_num": 3,
+          "elapsed_s": 1.4833000022917986e-05
         }
       ]
     },
@@ -1735,17 +1750,22 @@
         {
           "step": "align_system.algorithms.misc_itm_adm_components.ITMFormatChoicesADMComponent",
           "step_num": 0,
-          "elapsed_s": 1.799999881768599e-05
+          "elapsed_s": 2.1458999981405213e-05
         },
         {
-          "step": "align_system.algorithms.decision_model_adm_component.DecisionModelADMComponent",
+          "step": "align_system.algorithms.decision_model_adm_component.DecisionScoreADMComponent",
           "step_num": 1,
-          "elapsed_s": 3.7958383330005745
+          "elapsed_s": 3.997717374999411
+        },
+        {
+          "step": "align_system.algorithms.alignment_adm_component.AlignmentADMComponent",
+          "step_num": 2,
+          "elapsed_s": 0.00010354200094297994
         },
         {
           "step": "align_system.algorithms.misc_itm_adm_components.EnsureChosenActionADMComponent",
-          "step_num": 2,
-          "elapsed_s": 3.1457999284612015e-05
+          "step_num": 3,
+          "elapsed_s": 1.4000001101521775e-05
         }
       ]
     },
