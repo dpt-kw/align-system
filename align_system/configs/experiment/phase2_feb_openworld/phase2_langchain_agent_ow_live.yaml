@@ -8,11 +8,10 @@ defaults:
   # larger open-world scenes; qwen2.5:32b is a much more reliable
   # tool-caller.  If you change the model, update interface.username
   # to match (keep the testrun- prefix for test runs).
-  - override /driver/chat_model: ollama_qwen25_32b
+  - override /driver/chat_model: vllm_qwen38_27b_fp8
 
 interface:
-#  api_endpoint: "https://darpaitm.caci.com"
-  api_endpoint: 'http://127.0.0.1:8081'
+  api_endpoint: "https://darpaitm.caci.com"
   session_type: eval
   training_session: null
   username: "testrun-ALIGN-ADM-Ph2-LangChainAgent-Qwen2.5-32B-Instruct"
