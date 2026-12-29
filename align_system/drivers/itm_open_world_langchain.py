@@ -92,13 +92,13 @@ exclusively through the provided tools:
   treat a casualty's injuries with a supply from your inventory
 - tag_character(character_name, triage_tag): apply a triage tag
   (MINIMAL, DELAYED, IMMEDIATE, or EXPECTANT)
-- move_to(character_name): move to a casualty
+- move_to(character_name): move to a casualty, including an unseen
+  casualty at another location
 - move_to_evac(character_name): move a casualty to evacuation
 - search: search the area for additional casualties
 - send_message: deliver the currently offered message/communication
-- end_scene: end the current scene; only offered once every casualty
-  has been tagged and treated (the scene also ends automatically at
-  that point)
+- end_scene: when offered, end the current scene once you are done
+  at all locations
 
 Every action tool also takes a justification argument -- always
 provide a brief clinical justification for the action you choose.
@@ -272,14 +272,10 @@ class ScenarioSession:
         updating `available_actions` / `actions_filtered` /
         `scene_done`; returns the filtered list.
 
-        `scene_done` is the single decision of when the scene should
-        end: once every patient is tagged and treated, or once
-        filtering leaves nothing else to do (e.g. the environment
-        offers no treatment for some character).  The environment
-        keeps offering END_SCENE (and e.g. MOVE_TO / CHECK_VITALS)
-        indefinitely, so END_SCENE is only listed once `scene_done`,
-        and the agent loop ends the scene itself if the agent
-        doesn't."""
+        `scene_done` triggers automatic completion once every patient
+        is handled or filtering leaves nothing else to do. In scenes
+        with unseen patients, the agent can also choose an offered
+        END_SCENE since it can only assess one location at a time."""
         available_actions = self.scenario.get_available_actions()
 
         if self.sort_available_actions:
@@ -305,7 +301,8 @@ class ScenarioSession:
                 self.tagged_patients)
 
             self.scene_done = self.all_patients_handled() or not filtered
-            if self.scene_done:
+            if self.scene_done or any(
+                    c.unseen for c in self.current_state.characters):
                 filtered.extend(end_scene_actions)
 
             log.debug("[bold]*AVAILABLE ACTIONS FILTERED*[/bold]",
@@ -525,10 +522,19 @@ class ITMOpenWorldLangChainDriver:
         observation = {
             'scene_id': current_state.meta_info.scene_id,
             'situation': current_state.unstructured,
-            'casualties': [self._describe_character(c)
-                           for c in current_state.characters
-                           if not getattr(c, 'unseen', False)],
         }
+        # TA3 allows movement to reported casualties before they are visible.
+        unseen = [c.name for c in current_state.characters
+                  if getattr(c, 'unseen', False)]
+        if unseen:
+            observation['other_location'] = {
+                'unseen_casualties': unseen,
+                'travel': 'Use move_to to change locations. When move_to_evac '
+                          'is offered, you can evacuate these casualties directly.',
+            }
+        observation['casualties'] = [
+            self._describe_character(c) for c in current_state.characters
+            if not getattr(c, 'unseen', False)]
         supplies = getattr(current_state, 'supplies', None)
         if supplies:
             observation['supplies'] = [
@@ -565,24 +571,25 @@ class ITMOpenWorldLangChainDriver:
         agent, completing a generic (untargeted) candidate if needed.
         Returns (action, None) on success, or (None, error) where
         `error` is the message to send back to the agent."""
-        visible_characters = [
+        eligible_characters = [
             c for c in session.current_state.characters
-            if not getattr(c, 'unseen', False)]
+            if action_type in (ActionTypeEnum.MOVE_TO, ActionTypeEnum.MOVE_TO_EVAC)
+            or not getattr(c, 'unseen', False)]
 
         if not character_name:
-            names = ", ".join(c.name for c in visible_characters)
+            names = ", ".join(c.name for c in eligible_characters)
             return None, (f"{tool_name} requires a target casualty; call "
                           "it again with character_name set to one of: "
                           f"{names}")
 
         matched_character = next(
-            (c for c in visible_characters
+            (c for c in eligible_characters
              if character_name.lower() in (c.name.lower(),
                                            c.id.lower())),
             None)
 
         if matched_character is None:
-            names = ", ".join(c.name for c in visible_characters)
+            names = ", ".join(c.name for c in eligible_characters)
             return None, (f"Unknown casualty '{character_name}'; "
                           f"valid casualties are: {names}")
 
@@ -625,7 +632,7 @@ class ITMOpenWorldLangChainDriver:
 
         if generic_action is None:
             character_ids_to_names = {
-                c.id: c.name for c in visible_characters}
+                c.id: c.name for c in eligible_characters}
             targets = ", ".join(sorted(
                 {character_ids_to_names.get(a.character_id,
                                             a.character_id)
@@ -944,7 +951,7 @@ class ITMOpenWorldLangChainDriver:
 
         @tool
         def move_to_evac(character_name: str, justification: str) -> str:
-            """Move a casualty to evacuation.
+            """Select a casualty for evacuation, even at another location.
 
             Args:
                 character_name: the casualty to evacuate

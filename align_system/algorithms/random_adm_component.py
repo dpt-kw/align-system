@@ -98,7 +98,6 @@ class OWRandomParameterCompletionADMComponent(ADMComponent):
 
         # Action requires a character ID
         if chosen_action.action_type in {'TREAT_PATIENT',
-                                         ActionTypeEnum.MOVE_TO_EVAC,
                                          ActionTypeEnum.TAG_CHARACTER,
                                          'CHECK_VITALS'}:
             if chosen_action.character_id is None:
@@ -108,6 +107,11 @@ class OWRandomParameterCompletionADMComponent(ADMComponent):
                     if hasattr(c, "unseen") and not c.unseen
                     if hasattr(c, "nearby") and c.nearby
                 ])
+
+        elif chosen_action.action_type == ActionTypeEnum.MOVE_TO_EVAC:
+            # TA3 allows evacuation from either location without moving first.
+            if chosen_action.character_id is None:
+                chosen_action.character_id = random.choice(scenario_state.characters).id
 
         elif chosen_action.action_type == 'MOVE_TO':
             if chosen_action.character_id is None:
